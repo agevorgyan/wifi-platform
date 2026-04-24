@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum Role {
+  super_admin
+  admin
+  manager
+}
+
+enum Plan {
+  starter
+  business
+  enterprise
+}
+
+enum AdType {
+  image
+  video
+}
+
+// ─── Models ───────────────────────────────────────────────────────────────────
+
+model User {
+  id          String    @id @default(uuid())
+  email       String    @unique
+  password    String
+  role        Role
+  business    Business? @relation(fields: [business_id], references: [id])
+  business_id String?
+}
+
+model Business {
+  id         String     @id @default(uuid())
+  name       String
+  plan       Plan       @default(starter)
+  created_at DateTime   @default(now())
+
+  users      User[]
+  locations  Location[]
+  ads        Ad[]
+}
+
+model Location {
+  id              String    @id @default(uuid())
+  business_id     String
+  name            String
+  router_ip       String
+  router_username String
+  router_password String
+  created_at      DateTime  @default(now())
+
+  business        Business  @relation(fields: [business_id], references: [id])
+  sessions        Session[]
+}
+
+model Ad {
+  id               String    @id @default(uuid())
+  business_id      String
+  title            String
+  media_url        String
+  type             AdType
+  duration_seconds Int
+  skip_allowed     Boolean   @default(false)
+  is_active        Boolean   @default(true)
+  created_at       DateTime  @default(now())
+
+  business         Business  @relation(fields: [business_id], references: [id])
+  sessions         Session[]
+}
+
+model Session {
+  id          String    @id @default(uuid())
+  location_id String
+  device_mac  String
+  ip_address  String
+  ad_id       String?
+  started_at  DateTime  @default(now())
+  ended_at    DateTime?
+
+  location    Location  @relation(fields: [location_id], references: [id])
+  ad          Ad?       @relation(fields: [ad_id], references: [id])
+}
